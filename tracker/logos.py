@@ -34,6 +34,15 @@ AIRLINES = {
     "air busan": ("BX", "#0a4da2", "#ffffff", "BX"),
     "jin air": ("LJ", "#6f2c91", "#ffffff", "LJ"),
     "peach": ("MM", "#d1007f", "#ffffff", "MM"),
+    "china eastern": ("MU", "#1a3b8f", "#ffffff", "MU"),
+    "air china": ("CA", "#c8102e", "#ffffff", "CA"),
+    "china southern": ("CZ", "#0f6eb4", "#ffffff", "CZ"),
+    "shenzhen airlines": ("ZH", "#c8102e", "#ffffff", "ZH"),
+    "sichuan airlines": ("3U", "#b5121b", "#ffffff", "3U"),
+    "juneyao": ("HO", "#8b1e3f", "#ffffff", "HO"),
+    "spring": ("9C", "#5aa02c", "#ffffff", "9C"),
+    "hainan": ("HU", "#d4202c", "#ffffff", "HU"),
+    "xiamen": ("MF", "#1f4e9c", "#ffffff", "MF"),
 }
 
 

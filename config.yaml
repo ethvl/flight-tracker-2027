@@ -24,8 +24,11 @@ trip:
 destinations:
   - {code: TYO, name: Tokyo,   country: Japan, tag: Hub, airports: [NRT, HND], google: Tokyo, kayak: TYO, skyscanner: tyoa,
      experience_score: 9.0, daily_ground_cost: 200}
-  - {code: KIX, name: Kyoto,   country: Japan, tag: Cultural, airports: [KIX], note: "via Osaka Kansai (KIX), about 75 min by train",
+  - {code: KIX, name: Osaka & Kyoto, country: Japan, tag: Cultural, airports: [KIX],
+     note: "Osaka Kansai (KIX) serves both cities; Kyoto is about 75 min by train",
      experience_score: 9.0, daily_ground_cost: 180}
+  - {code: CTS, name: Hokkaido, country: Japan, tag: Nature, airports: [CTS], note: "via Sapporo New Chitose (CTS)",
+     experience_score: 8.5, daily_ground_cost: 170}
   - {code: OKA, name: Okinawa, country: Japan, tag: Island, airports: [OKA], primary: true,
      experience_score: 8.5, daily_ground_cost: 150}
   - {code: SEL, name: Seoul,   country: South Korea, tag: Hub, airports: [ICN, GMP], google: Seoul, kayak: SEL, skyscanner: sela,
@@ -34,11 +37,17 @@ destinations:
      experience_score: 8.0, daily_ground_cost: 130}
   - {code: PUS, name: Busan,   country: South Korea, tag: Coastal, airports: [PUS], primary: true,
      experience_score: 8.0, daily_ground_cost: 120}
+  - {code: SHA, name: Shanghai, country: China, tag: Hub, airports: [PVG, SHA], google: Shanghai, kayak: SHA, skyscanner: csha,
+     experience_score: 8.0, daily_ground_cost: 150}
+  - {code: SZX, name: Shenzhen, country: China, tag: City, airports: [SZX],
+     experience_score: 6.5, daily_ground_cost: 120}
+  - {code: CTU, name: Chengdu, country: China, tag: Food, airports: [TFU, CTU], google: Chengdu, kayak: CTU, skyscanner: ctu,
+     experience_score: 8.0, daily_ground_cost: 110}
 
 # Text on the right of the route card at the top of the page
 overview:
-  title: JP/KR
-  subtitle: OKA/NRT/CJU/ICN/KIX/PUS
+  title: JP/KR/CN
+  subtitle: OKA/NRT/CJU/ICN/KIX/PUS/CTS/PVG/SZX/TFU
 
 # ---------------------------------------------------------------------------
 # Data provider
@@ -76,6 +85,15 @@ baggage:
     - KLM
     - Emirates
     - Ethiopian
+    - China Eastern
+    - Air China
+    - China Southern
+    - Shenzhen Airlines
+    - Sichuan Airlines
+    - Juneyao
+    - Hainan
+    - Xiamen
+    - Cathay
   addon:
     Scoot: 70
     AirAsia: 60
@@ -92,6 +110,7 @@ baggage:
     Citilink: 50
     TransNusa: 50
     Firefly: 40
+    Spring: 60
 
 # ---------------------------------------------------------------------------
 # Deal tagging (compared with this destination's own tracked history)

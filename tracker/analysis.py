@@ -16,6 +16,7 @@ class DestReport:
     status: str = "ok"
     message: str = ""
     options: list[Quote] = field(default_factory=list)
+    stale_since: date | None = None     # fares shown are from this earlier day (today's fetch failed)
     history: list[tuple[date, float]] = field(default_factory=list)   # includes today
     prev_date: date | None = None
     prev_price: float | None = None
@@ -47,6 +48,11 @@ class DailyReport:
     run_date: date
     rows: list[DestReport]              # priced rows first (cheapest first), then unavailable
     fetched_at: str = ""                # ISO time the prices were fetched
+    last_good: str = ""                 # ISO time of the newest successful fetch shown
+
+    @property
+    def stale(self) -> list:
+        return [r for r in self.rows if r.stale_since]
 
     @property
     def priced(self) -> list[DestReport]:
@@ -86,13 +92,20 @@ def build_report(cfg: Config, con, run_date: date | None = None) -> DailyReport 
         r = DestReport(dest=d, status=status, message=message,
                        options=db.quotes_on(con, run_date, d.code),
                        history=db.history(con, d.code, run_date))
-        prior = [(dt, p) for dt, p in r.history if dt < run_date]
+        if not r.options and status == "error":
+            last = db.last_quote_date(con, d.code, run_date)
+            if last:                                       # show the last good fares, clearly dated
+                r.options, r.stale_since = db.quotes_on(con, last, d.code), last
+        ref = r.stale_since or run_date
+        prior = [(dt, p) for dt, p in r.history if dt < ref]
         if r.best:
             if prior:
                 r.prev_date, r.prev_price = prior[-1]
                 r.delta = round(r.price - r.prev_price, 2)
                 prices = [p for _, p in prior]
                 r.hist_min, r.hist_median = min(prices), median(prices)
+            if r.stale_since:                          # an old change is not "today's" change
+                r.delta = None
             r.deal, r.deal_reason, r.pct_vs_median = tag_deal(r.price, [p for _, p in prior], cfg.deals)
             r.trip_cost = r.price + d.daily_ground_cost * cfg.trip.nights
             r.value_score = round(d.experience_score / r.trip_cost * 1000, 2)
@@ -103,7 +116,13 @@ def build_report(cfg: Config, con, run_date: date | None = None) -> DailyReport 
         priced[0].is_cheapest = True
     for i, r in enumerate(sorted(priced, key=lambda r: -r.value_score), 1):
         r.value_rank = i
-    return DailyReport(run_date, priced + [r for r in rows if not r.best], db.fetched_at(con, run_date))
+    rep = DailyReport(run_date, priced + [r for r in rows if not r.best], db.fetched_at(con, run_date))
+    fresh = [r for r in rows if r.best and not r.stale_since]
+    if fresh:
+        rep.last_good = rep.fetched_at
+    elif priced:
+        rep.last_good = db.fetched_at(con, max(r.stale_since for r in priced))
+    return rep
 
 
 def recommendation(rep: DailyReport, cfg: Config) -> str:

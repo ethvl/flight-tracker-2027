@@ -122,6 +122,13 @@ def offers(con, run_date: date, pax: int = 4) -> list[dict]:
     return out
 
 
+def last_quote_date(con, dest: str, before: date) -> date | None:
+    """Most recent day before `before` that has stored fares for this destination."""
+    row = con.execute("SELECT MAX(run_date) m FROM quotes WHERE dest=? AND run_date<?",
+                      (dest, before.isoformat())).fetchone()
+    return date.fromisoformat(row["m"]) if row and row["m"] else None
+
+
 def history(con, dest: str, upto: date) -> list[tuple[date, float]]:
     """Cheapest bag-inclusive price per day, oldest first, up to and including `upto`."""
     rows = con.execute("SELECT run_date, MIN(total) t FROM quotes WHERE dest=? AND run_date<=? "

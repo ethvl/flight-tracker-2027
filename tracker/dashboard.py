@@ -68,6 +68,8 @@ background:var(--card);color:var(--ink);transition:transform .2s var(--ease),bac
 .ovc{font-size:clamp(1.5rem,3vw,2.1rem);font-weight:700;letter-spacing:-.03em;line-height:1.1}
 .ov .city{font-size:.85rem;color:var(--ink2)}
 .ov .path{padding-top:0}
+.ov .pt .city{overflow-wrap:anywhere}
+.ovr .pt.r{min-width:0}
 .ov .chips{justify-content:flex-end}
 /* loading skeleton */
 @keyframes shim{to{background-position:-200% 0}}
@@ -242,6 +244,7 @@ align-items:start;padding:28px;background:var(--card-hi)}
 .d.open .opts .opt{padding-top:28px}
 .d.open .facts{gap:18px 24px}
 .d.open .opt>.hd,.d.open .opt>.sel,.d.open .opt>.acts{grid-column:1/-1}}
+.pill.stale,.ban .pill.stale{color:#3b2a00;background:#ffd66b;border-color:transparent;font-weight:600}
 .pill.rec{color:#fff;background:var(--green);border-color:transparent;font-weight:600;vertical-align:2px;margin-left:6px}
 .ban .pill.rec{margin-left:0;color:#052e12;background:#6ee79a}
 .eyebrow .pill.rec{margin-left:8px;color:#052e12;background:#6ee79a;font-size:.68rem;padding:2px 8px}
@@ -349,13 +352,15 @@ JS = """
 })();
 """
 
-COUNTRY_CODES = {"Japan": "JP", "South Korea": "KR"}
+COUNTRY_CODES = {"Japan": "JP", "South Korea": "KR", "China": "CN"}
 
 PHOTO_DIR = ROOT / "assets" / "photos"
 PHOTO_WIDTH = 1200          # px; banners are at most ~600px wide, so this is sharp on 2x screens
 # colour backdrop per destination, used until a photo is added to assets/photos/
 TINTS = {"TYO": ("#3b3f8f", "#141633"), "KIX": ("#9b2c2c", "#3a1010"), "OKA": ("#0f8a8a", "#06343f"),
-         "SEL": ("#36507d", "#141c2e"), "CJU": ("#2f7d4f", "#0f2b1c"), "PUS": ("#1f6fae", "#0b2540")}
+         "SEL": ("#36507d", "#141c2e"), "CJU": ("#2f7d4f", "#0f2b1c"), "PUS": ("#1f6fae", "#0b2540"),
+         "CTS": ("#5b7fa6", "#1b2a3d"), "SHA": ("#7a3e8f", "#26132d"), "SZX": ("#1c7c86", "#0a2a2e"),
+         "CTU": ("#a0522d", "#3a1d0f")}
 
 FAVICON = ("<link rel='icon' type='image/svg+xml' href=\"data:image/svg+xml,"
            "%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d1d1f'/%3E"
@@ -462,7 +467,9 @@ def sparkline(history, days=14, w=240, h=40, pad=4, symbol="S$"):
 
 
 CITY = {"SIN": "Singapore", "NRT": "Tokyo Narita", "HND": "Tokyo Haneda", "KIX": "Osaka Kansai", "OKA": "Okinawa",
-        "ICN": "Seoul Incheon", "GMP": "Seoul Gimpo", "CJU": "Jeju", "PUS": "Busan"}
+        "ICN": "Seoul Incheon", "GMP": "Seoul Gimpo", "CJU": "Jeju", "PUS": "Busan",
+        "CTS": "Sapporo New Chitose", "PVG": "Shanghai Pudong", "SHA": "Shanghai Hongqiao", "SZX": "Shenzhen",
+        "TFU": "Chengdu Tianfu", "CTU": "Chengdu Shuangliu"}
 PLANE = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.5 12c0 .8-.7 1.5-1.5 1.5h-5.2l-4.3 '
          '6.5H8.4l2.1-6.5H6.2l-1.7 2H3l1-3.5L3 8.5h1.5l1.7 2h4.3L8.4 4h2.1l4.3 6.5H20c.8 0 1.5.7 1.5 1.5z"/></svg>')
 CHIP_ICONS = {
@@ -484,6 +491,8 @@ def _unmet(r: DestReport, cfg) -> tuple[str, str]:
     msg = (r.message or "").lower()
     if r.status == "error":
         return "Price check failed", "Today's lookup failed. Try again tomorrow."
+    if r.status == "missing":
+        return "Not checked yet", "This destination has not been searched yet; it is included from the next fetch."
     if "landing" in msg or "cut-off" in msg or "lands by" in msg:
         return f"Constraint unmet: arrives > {_cut(cfg)}", f"No direct flight lands by {_cut(cfg)} both ways."
     return "Constraint unmet: no direct flight", "No direct flight on these dates."
@@ -602,7 +611,7 @@ def _sheet(r: DestReport, cfg) -> str:
 
 def _card(r: DestReport, cfg, i: int) -> str:
     n = max(cfg.trip.pax)
-    sub = r.dest.airport_label + (" · via Osaka" if r.dest.code == "KIX" else "")
+    sub = r.dest.airport_label
     style = _ph(r.dest.code)
     badges = [f'<span class="pill">{e(" · ".join(x for x in (r.dest.country, r.dest.tag) if x))}</span>']
     if r.best:
@@ -616,10 +625,13 @@ def _card(r: DestReport, cfg, i: int) -> str:
         if r.deal:
             badges.append(f'<span class="pill save" title="{e(r.deal_reason, quote=True)}">'
                           f'{"Great price" if r.deal == "great" else "Good deal"}</span>')
+        if r.stale_since:
+            badges.insert(0, f'<span class="pill stale" title="Today\'s price check failed; this is the last good price">'
+                             f'Price from {r.stale_since:%d %b}</span>')
         q = r.best
         spark = sparkline(r.history, symbol=cfg.trip.symbol)
         trend = (f'<span class="trend">{spark[0]}<span class="lab" title="Days of price history">{spark[1]}d</span>{_delta(cfg, r)}</span>'
-                 if spark else f'<span class="trend">{_delta(cfg, r)}</span>')
+                 if spark[0] else f'<span class="trend">{_delta(cfg, r)}</span>')
         more = len({(x.outbound.flight_number, x.inbound.flight_number) for x in r.options}) - 1
         body = (f'<span class="ban ph-{r.dest.code}"{style}><span><span class="name">{e(r.dest.name)}</span><br>'
                 f'<span class="where">{e(sub)}</span></span><span class="pills">{"".join(badges)}</span></span>'
@@ -673,8 +685,10 @@ def _content(rep: DailyReport | None, cfg: Config) -> str:
     icon = lambda d: (f'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="{d}" fill="none" stroke="currentColor" '
                       'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>')
     P = [f'<header class="bar"><h1>Flight Tracker</h1>'
-         f'<span class="status"><span class="dot{"" if live else " idle"}"></span><span id="stamp">'
-         + (f"Live · Updated {now:%d %b, %H:%M}" if now else "No live fares yet") + '</span></span>'
+         f'<span class="status"><span class="dot{"" if live and not rep.stale else " idle"}"></span><span id="stamp">'
+         + (f"Price check failed · showing last good fares from {datetime.fromisoformat(rep.last_good):%d %b}"
+            if live and rep.stale and rep.last_good else
+            f"Live · Updated {now:%d %b, %H:%M}" if now else "No live fares yet") + '</span></span>'
          f'<span class="tools">'
          f'<button class="tbtn" id="theme" type="button" aria-pressed="false" aria-label="Switch to dark mode">'
          f'<span style="display:contents">{icon("M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6 4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z").replace("<svg", "<svg class=\"sun\"")}</span>'
@@ -749,7 +763,7 @@ def _content(rep: DailyReport | None, cfg: Config) -> str:
              "Confirm the price when booking." + (f"<br>Photos via Wikimedia Commons: {credit}" if credit else "") + "</footer>")
     relay = os.environ.get("REFRESH_URL", "")
     ts = ""
-    if rep.fetched_at:                               # absolute time, so "x min ago" is right in any viewer's timezone
+    if rep.fetched_at and not rep.stale:                               # absolute time, so "x min ago" is right in any viewer's timezone
         ts = datetime.fromisoformat(rep.fetched_at).replace(
             tzinfo=ZoneInfo(cfg.schedule.get("timezone", "Asia/Singapore"))).isoformat()
     return (f'<div class="wrap" data-generated="{rep.fetched_at}" data-ts="{ts}" data-refresh="{e(relay, quote=True)}">{"".join(P)}</div>'

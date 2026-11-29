@@ -150,3 +150,16 @@ def test_sparkline_matches_history():
     assert "120.0," in svg and n == 3
     svg, n = sparkline([(d, 700.0), (d + timedelta(days=2), 720.0)])
     assert n == 3 and "var(--red)" in svg
+
+
+def test_failed_day_shows_last_good_fares(tmp_path):
+    con = db.connect(tmp_path / "t.db")
+    d0 = date(2026, 11, 12)
+    db.save(con, d0, [FetchResult("OKA", [quote("OKA", 600)])])
+    db.save(con, d0 + timedelta(days=3), [FetchResult("OKA", status="error", message="HTTP 429")])
+    rep = build_report(CFG, con)
+    oka = next(r for r in rep.rows if r.dest.code == "OKA")
+    assert oka.best and oka.price == 600 and oka.stale_since == d0 and oka.delta is None
+    html = render_dashboard(rep, CFG)
+    assert "Price from 12 Nov" in html and "Price check failed" in html
+    assert "last good price from 12 Nov" in render_telegram(rep, CFG)

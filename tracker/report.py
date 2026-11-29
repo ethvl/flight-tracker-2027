@@ -14,6 +14,8 @@ def money(cfg: Config, v: float) -> str:
 
 
 def delta_text(cfg: Config, r: DestReport) -> str:
+    if r.stale_since:
+        return f"⚠️ today's price check failed · last good price from {r.stale_since:%d %b}"
     if r.delta is None:
         return "first day tracked" if len(r.history) <= 1 else "no price yesterday"
     if abs(r.delta) < 0.5:

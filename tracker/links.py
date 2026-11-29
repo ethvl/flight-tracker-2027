@@ -26,6 +26,13 @@ AIRLINE_SITES = {
     "japan airlines": "https://www.jal.co.jp/sg/en/",
     "jal": "https://www.jal.co.jp/sg/en/",
     "bangkok airways": "https://www.bangkokair.com/",
+    "china eastern": "https://us.ceair.com/",
+    "air china": "https://www.airchina.com.sg/",
+    "china southern": "https://www.csair.com/sg/en/",
+    "shenzhen airlines": "https://global.shenzhenair.com/",
+    "sichuan airlines": "https://global.sichuanair.com/",
+    "juneyao": "https://global.juneyaoair.com/",
+    "spring": "https://en.ch.com/",
 }
 
 
